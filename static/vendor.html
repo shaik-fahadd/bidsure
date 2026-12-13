@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vendor desk – BidSure</title>
+<meta name="theme-color" content="#0D1015">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/static/img/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+<div class="app">
+  <aside class="rail" aria-label="Tenders">
+    <div class="lbl">Open tenders</div>
+    <div id="tlist"></div>
+    <div class="lbl">Tools</div>
+    <div class="panel" style="padding:14px;margin:0 2px">
+      <form id="idf"><label for="idv" style="font-size:13px;font-weight:600">Check a GSTIN, PAN or Udyam</label>
+        <input id="idv" class="input id" style="margin:8px 0" placeholder="29AAKCS4821M1ZS" autocomplete="off"><button class="btn xs ghost">Check</button></form>
+      <div id="idr" style="margin-top:10px;font-size:13px"></div>
+    </div>
+  </aside>
+  <main class="content" id="main"><div class="skel" style="height:140px"></div></main>
+</div>
+<script src="/static/js/common.js"></script>
+<script>
+nav("vendor");
+let T = null, BID = null, FILES = [], SAMPLES = null;
+const key = id => "bidsure-draft-" + id;
+const steps = n => `<div class="steps">${["Read the rules", "Add documents", "Pre-check", "Submit"].map((s, i) => `<div class="${i < n ? "done" : i === n ? "on" : ""}">${i < n ? "✓ " : ""}${s}</div>`).join("")}</div>`;
+function ruleText(c) {
+  const p = c.params;
+  switch (c.kind) {
+    case "turnover": return `Average turnover of at least ${money(p.min_avg)} over ${p.years?.join(", ") || "the required years"}, on a CA certificate with UDIN`;
+    case "experience": return `One similar work of ${money(p.min_value)} or more, completed in the last ${p.years} years, with work order and completion certificate`;
+    case "emd": return `EMD of ${money(p.amount)}${p.mse_exempt ? ", or a Udyam certificate if you are a Micro or Small enterprise" : ""}`;
+    case "local": return `Local content of at least ${p.min_pct}%`;
+    case "iso": return `${p.standard} certificate valid on the bid due date (${dmy(T.info.due_date)})`;
+    case "collusion": return "No common phone, e-mail or partners with another bidder";
+    default: return c.label;
+  }
+}
+async function loadList(sel) {
+  const ts = await api("/api/tenders");
+  $("#tlist").innerHTML = ts.map(t => `<button data-t="${t.id}" class="${sel == t.id ? "on" : ""}" style="display:block;white-space:normal"><b style="display:block;font-size:13.5px">${esc(t.title)}</b><span class="hint">Due ${dmy(t.info.due_date)} · EMD ${money(t.info.emd)}</span></button>`).join("") || `<p class="hint" style="padding:0 12px">No open tenders.</p>`;
+  $$("#tlist button").forEach(b => b.onclick = () => location.hash = "t" + b.dataset.t);
+  return ts;
+}
+async function openTender(id) {
+  T = await api(`/api/tenders/${id}`);
+  const saved = localStorage.getItem(key(id));
+  if (saved) { try { const r = await api(`/api/bids/${saved}?view=vendor`); BID = r.bid; return showResult(); } catch { localStorage.removeItem(key(id)); } }
+  BID = null; FILES = []; showUpload();
+}
+const thead = () => { const i = T.info; return `<div class="topline"><div style="flex:1;min-width:0"><div class="hint">${esc(i.issuer || "")}</div><h1>${esc(T.title)}</h1>
+  <div class="facts"><div><span>Tender</span><b class="id">${esc(i.tender_no || "–")}</b></div><div><span>Estimate</span><b>${money(i.estimated_cost)}</b></div><div><span>EMD</span><b>${money(i.emd)}</b></div><div><span>Bids due</span><b>${dmy(i.due_date)}</b></div></div></div>
+  <div class="acts">${T.document ? `<a class="btn sm ghost" href="/api/documents/${T.document.id}/file" target="_blank" rel="noopener">${icon("file")}Tender PDF</a>` : ""}</div></div>`; };
+
+function showUpload() {
+  $("#main").innerHTML = thead() + steps(1) + `<div class="grid2">
+  <div class="panel"><h3>What this tender asks for</h3><div style="display:grid;gap:4px">${T.criteria.map(c => `<div style="display:grid;grid-template-columns:44px 1fr;gap:10px;padding:9px 0;border-bottom:1px solid var(--inlay)"><b class="mono" style="color:var(--ai)">${esc(c.clause)}</b><span style="font-size:14px">${esc(ruleText(c))}</span></div>`).join("")}</div></div>
+  <div class="panel"><h3>Your bid</h3>
+    <div class="field"><label for="bn">Legal name of the bidder</label><input id="bn" placeholder="Exactly as on your GST certificate"></div>
+    <div class="field"><label for="bc">E-mail or phone for letters</label><input id="bc" placeholder="tenders@yourfirm.in"></div>
+    <label class="drop" id="drop" tabindex="0"><input type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.tif,.tiff" class="sr" id="fin">${icon("upload")}<br><b>Drop your documents here</b><br><span class="hint">PDF or a clear phone photo, up to 12 MB each</span></label>
+    <div class="filelist" id="flist"></div>
+    <p class="hint" style="margin:10px 0">No documents ready? Use a fictional sample bidder:</p>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px"><button class="btn xs ghost" data-s="sunrise">Sunrise · complete</button><button class="btn xs ghost" data-s="deccan">Deccan · gaps</button><button class="btn xs ghost" data-s="brightway">Brightway · problems</button></div>
+    <button class="btn ai" id="go" style="width:100%">${icon("scan")}Run the pre-check</button><p class="hint" style="text-align:center">Nothing reaches the officer until you submit.</p></div></div>`;
+  const drop = $("#drop");
+  ["dragover", "dragenter"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, () => drop.classList.remove("over")));
+  drop.addEventListener("drop", e => { e.preventDefault(); add(e.dataTransfer.files); });
+  $("#fin").onchange = e => add(e.target.files);
+  $$("[data-s]").forEach(b => b.onclick = () => useSample(b.dataset.s));
+  $("#go").onclick = precheck; draw();
+}
+function add(list) { FILES.push(...[...list]); draw(); }
+function draw() {
+  $("#flist").innerHTML = FILES.map((f, i) => `<div>${icon("file")}${esc(f.name)}<span>${(f.size / 1024).toFixed(0)} KB</span><button class="xbtn" data-rm="${i}" aria-label="Remove ${esc(f.name)}">×</button></div>`).join("");
+  $$("[data-rm]").forEach(b => b.onclick = () => { FILES.splice(+b.dataset.rm, 1); draw(); });
+}
+async function useSample(k) {
+  SAMPLES = SAMPLES || await api("/api/samples");
+  $("#bn").value = SAMPLES.names[k]; $("#bc").value = { sunrise: "tenders@sunrise-elec.example", deccan: "bids@deccanlighting.example", brightway: "office@brightway.example" }[k];
+  FILES = await Promise.all(SAMPLES.bidders[k].map(async n => new File([await (await fetch(`/samples/${k}/${n}`)).blob()], n)));
+  draw(); toast(`${FILES.length} sample documents added.`);
+}
+async function precheck() {
+  if (!$("#bn").value.trim()) { toast("Enter the bidder's legal name."); $("#bn").focus(); return; }
+  if (!FILES.length) { toast("Add at least one document."); return; }
+  const fd = new FormData(); fd.append("name", $("#bn").value); fd.append("contact", $("#bc").value); fd.append("mode", "draft");
+  FILES.forEach(f => fd.append("files", f));
+  $("#go").disabled = true; $("#go").innerHTML = `<span class="spin"></span> Reading ${FILES.length} documents…`;
+  try {
+    const r = await api(`/api/tenders/${T.id}/bids`, { method: "POST", body: fd });
+    if (r.errors.length) toast(r.errors.join(" "), 6000);
+    localStorage.setItem(key(T.id), r.id);
+    BID = (await api(`/api/bids/${r.id}?view=vendor`)).bid; showResult(true);
+  } catch (e) { toast(e.message, 5000); $("#go").disabled = false; $("#go").textContent = "Run the pre-check"; }
+}
+function showResult(land) {
+  const b = BID, sub = b.status === "submitted", issues = b.results.filter(r => r.status !== "pass");
+  $("#main").innerHTML = thead() + steps(sub ? 4 : 2) + `
+  <div class="panel" style="display:flex;gap:22px;align-items:center;flex-wrap:wrap;margin-bottom:14px">${gauge(b.score, 84)}
+    <div style="flex:1;min-width:220px"><h2 style="font-size:26px">${esc(b.name)}</h2><p class="hint" style="margin:4px 0 0">${sub ? "Submitted. You will get a letter if anything needs clarification." : issues.length ? `${issues.length} point${issues.length > 1 ? "s" : ""} to fix before you submit.` : "Your bid meets every rule that could be checked."}</p></div>
+    ${stamp(b.verdict, land)}
+    ${sub ? "" : `<div style="display:flex;gap:8px;flex-wrap:wrap"><label class="btn sm ghost">${icon("plus")}Add a document<input type="file" multiple class="sr" id="more" accept=".pdf,.png,.jpg,.jpeg,.webp,.tif,.tiff"></label><button class="btn sm primary" id="submit">Submit the bid</button><button class="btn sm ghost" id="restart">Start over</button></div>`}</div>
+  ${b.findings.map(f => `<div class="finding ${f.level === "alert" ? "" : f.level}"><div class="ic">!</div><div><b>${esc(f.title)} · ${esc(f.doc)}</b><p>${esc(f.detail)} Upload the original certificate from the issuing portal.</p></div></div>`).join("")}
+  <div class="work"><div class="panel" style="padding:8px"><h3 style="padding:10px 10px 0">Rule by rule</h3>${b.results.map(r => resultHtml(r)).join("")}
+    ${sub ? "" : `<h3 style="padding:16px 10px 6px">Documents read</h3><div class="filelist" style="padding:0 8px">${b.docs.map(d => `<div>${icon("file")}${esc(d.filename)}<span>${esc(d.label)}${d.method !== "text" ? " · OCR" : ""}</span><button class="xbtn" data-del="${d.id}" aria-label="Remove ${esc(d.filename)}">×</button></div>`).join("")}</div>`}</div>
+  <div class="viewer" id="viewer"></div></div>`;
+  animateGauges($("#main")); window.scrollTo({ top: 0 });
+  const vw = Viewer($("#viewer")); vw.setDocs(b.docs); wireResults($("#main"), vw);
+  ($(".res[data-st=fail]") || $(".res[data-st=review]") || $(".res"))?.click();
+  if (sub) return;
+  $("#more").onchange = async e => { const fd = new FormData(); [...e.target.files].forEach(f => fd.append("files", f)); toast("Reading…");
+    const r = await api(`/api/bids/${b.id}/documents`, { method: "POST", body: fd }); if (r.errors.length) toast(r.errors.join(" "), 5000);
+    BID = (await api(`/api/bids/${b.id}?view=vendor`)).bid; showResult(true); };
+  $$("[data-del]").forEach(x => x.onclick = async () => { await api(`/api/documents/${x.dataset.del}`, { method: "DELETE" }); BID = (await api(`/api/bids/${b.id}?view=vendor`)).bid; showResult(); });
+  $("#restart").onclick = () => { localStorage.removeItem(key(T.id)); BID = null; FILES = []; showUpload(); };
+  $("#submit").onclick = async () => {
+    if (issues.length && !confirm(`${issues.length} rule(s) are not met yet. The officer may reject the bid or ask for clarification. Submit anyway?`)) return;
+    await post(`/api/bids/${b.id}/submit`, {}); BID.status = "submitted"; toast("Bid submitted to the officer."); showResult();
+  };
+}
+$("#idf").onsubmit = async e => {
+  e.preventDefault(); const v = $("#idv").value.trim(); if (!v) return;
+  const r = await post("/api/check-id", { value: v });
+  $("#idr").innerHTML = `${chip(r.valid ? "pass" : "fail", `${r.kind} ${r.valid ? "looks valid" : "has a problem"}`)}<div style="margin-top:6px;color:var(--silver-2)">${r.problems.length ? r.problems.map(esc).join("<br>") : [r.state && "State: " + r.state, r.pan && "PAN inside: <span class='id'>" + r.pan + "</span>", r.holder_type && "Holder: " + r.holder_type].filter(Boolean).join("<br>")}</div>`;
+};
+async function route() {
+  const m = location.hash.match(/t(\d+)/);
+  const ts = await loadList(m && m[1]);
+  if (m) openTender(+m[1]); else if (ts.length) location.hash = "t" + ts[ts.length - 1].id; else $("#main").innerHTML = `<div class="panel empty">No open tenders right now.</div>`;
+}
+window.addEventListener("hashchange", route);
+route();
+</script>
+</body>
+</html>
