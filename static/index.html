@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BidSure – AI bid compliance verification</title>
+<meta name="description" content="BidSure reads a tender's eligibility rules, reads every bidder's documents (including scans), checks each rule with evidence, detects edited certificates and collusion, and ranks the bids.">
+<meta name="theme-color" content="#0D1015">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/static/img/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+<main>
+<!-- ============ HERO -->
+<section class="hero" id="top">
+  <div class="inlay-bg"></div>
+  <div style="position:relative">
+    <p class="eyebrow">Guru Nanak Dev Engineering College, Bidar · CSE · VTU</p>
+    <h1 aria-label="Every bid, checked against every rule."><span class="l"><span>Every bid,</span></span><span class="l"><span>checked against</span></span><span class="l"><span>every rule.</span></span></h1>
+    <p class="lede">BidSure reads a tender's eligibility clauses, reads every bidder's documents, scans and phone photos included, and checks each clause against the exact line it rests on. It catches edited certificates and bidders who share details, then ranks the bids for the committee.</p>
+    <div class="ctas">
+      <a class="btn primary" href="/officer">Open the officer desk</a>
+      <a class="btn ghost" href="#live">Watch it run live</a>
+    </div>
+    <div class="counters" id="counters">
+      <div><b data-k="documents">0</b><span>documents read</span></div>
+      <div><b data-k="checks">0</b><span>rule checks run</span></div>
+      <div><b data-k="findings">0</b><span>forensic findings</span></div>
+      <div><b data-k="ocr">0</b><span>scans read by OCR</span></div>
+    </div>
+  </div>
+  <div class="engine" id="engine" aria-label="Animation: bid documents being scanned and checked">
+    <div class="stack" id="stack">
+      <div class="sheet"><img alt="" id="sh0"></div>
+      <div class="sheet"><img alt="" id="sh1"></div>
+      <div class="sheet" id="top-sheet"><img alt="" id="sh2"><div class="beam"></div><div class="box" id="ebox"></div></div>
+    </div>
+    <div class="fchip" id="fc1" style="left:0;top:22%"></div>
+    <div class="fchip" id="fc2" style="left:4%;top:56%"></div>
+    <div class="verdict" id="ever"></div>
+  </div>
+</section>
+
+<!-- ============ SCROLL STORY: how it works -->
+<section class="story" id="how">
+  <div class="pin">
+    <div>
+      <p class="eyebrow">How it works</p>
+      <div class="steps" id="ssteps">
+        <div class="st on"><span class="n">01 / 04</span><h3>The tender becomes rules</h3><p>The tender PDF is read clause by clause. Each eligibility clause becomes a rule with its threshold, its clause number and the page it came from.</p>
+          <ul><li>Turnover, work value, EMD and local-content thresholds</li><li>Bid due date for every validity check</li><li>Officer can correct any reading</li></ul></div>
+        <div class="st"><span class="n">02 / 04</span><h3>Every document is read</h3><p>PDFs are read from their text layer. Scans and phone photos go through OCR. Each file is recognised and its fields are pulled out with their position on the page.</p>
+          <ul><li>GSTIN, PAN, Udyam, names, amounts, dates</li><li>Fonts and file history kept for forensics</li><li>Works with scans and phone photos</li></ul></div>
+        <div class="st"><span class="n">03 / 04</span><h3>Each rule is checked with evidence</h3><p>Numbers are compared with thresholds, dates with the bid due date, identity numbers are validated by checksum, and names are matched across documents.</p>
+          <ul><li>Every result links to the line on the page</li><li>Edited values and editing tools flagged</li><li>Shared phones, PANs or files across bidders</li></ul></div>
+        <div class="st"><span class="n">04 / 04</span><h3>Ranked, explained, signed off</h3><p>Bids are ranked by compliance, then risk. The committee opens any result, overrides it with a reason, runs what-if thresholds and prints the report.</p>
+          <ul><li>Evaluation report and clarification letters</li><li>Full audit trail of every decision</li><li>CSV export for the file</li></ul></div>
+      </div>
+      <div class="prog" id="sprog"><span><i></i></span><span><i></i></span><span><i></i></span><span><i></i></span></div>
+    </div>
+    <div class="stage" id="stage">
+      <div class="layer on" id="L0"></div><div class="layer" id="L1"></div><div class="layer" id="L2"></div><div class="layer" id="L3"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LIVE RUN -->
+<section class="sect" id="live">
+  <div class="head reveal">
+    <h2>Run the engine.<br>Watch every step.</h2>
+    <p>This re-reads all the sample bid documents on the server right now, OCR included, and re-checks every rule. Nothing here is pre-recorded.</p>
+  </div>
+  <div class="live reveal">
+    <div class="console">
+      <div class="top"><span class="dots"><i></i><i></i><i></i></span><span>bidsure · evaluation engine</span><span style="margin-left:auto" id="clock" class="mono"></span></div>
+      <div class="log" id="log" aria-live="polite"><div class="l t">Press “Run the evaluation” to start.</div></div>
+    </div>
+    <div class="panel" style="display:flex;flex-direction:column">
+      <div class="ring" id="ring"><svg viewBox="0 0 150 150"><circle cx="75" cy="75" r="64" stroke="var(--panel-3)"/><circle id="ringv" cx="75" cy="75" r="64" stroke="var(--ai)" stroke-linecap="round" stroke-dasharray="402" stroke-dashoffset="402" style="transition:stroke-dashoffset .4s"/></svg><b id="ringn">0</b><small id="ringl">documents</small></div>
+      <button class="btn ai" id="runbtn">Run the evaluation</button>
+      <div id="rank" style="margin-top:16px"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FORENSICS BENTO -->
+<section class="sect" id="catches">
+  <div class="head reveal"><h2>What a tired evaluator misses.</h2><p>Real findings from the sample bids, drawn on the actual documents.</p></div>
+  <div class="bento">
+    <div class="b w3 tall reveal">
+      <span class="chip fail"><i>!</i>Edited document</span>
+      <h4 style="margin-top:12px">A GSTIN typed over the certificate</h4>
+      <p>The GSTIN on Brightway's GST certificate is in a different font from every other line, and the file was last saved by an online PDF editor.</p>
+      <div class="crop" style="height:430px"><div class="pg" id="crop1" style="position:relative"></div></div>
+    </div>
+    <div class="b w3 reveal" data-d="1">
+      <span class="chip fail"><i>✕</i>Checksum</span>
+      <h4 style="margin-top:12px">The 15th character gives it away</h4>
+      <p>A GSTIN ends in a check digit computed from the first 14 characters. Brightway's says X; the arithmetic says U. Its middle 10 characters also don't match its PAN card.</p>
+      <div class="ck" id="ck"></div>
+      <div class="hint" style="margin-top:10px"><span style="color:var(--ai)">■</span> state code &nbsp; <span style="color:var(--silver)">■</span> PAN inside the GSTIN &nbsp; <span style="color:var(--fail)">■</span> wrong check digit</div>
+    </div>
+    <div class="b w3 reveal" data-d="2">
+      <span class="chip review"><i>!</i>Collusion</span>
+      <h4 style="margin-top:12px">Two “competitors”, one phone</h4>
+      <p>Deccan Lighting and Brightway Infra give the same mobile number. The tender allows both bids to be examined together.</p>
+      <svg viewBox="0 0 420 120" style="width:100%;margin-top:14px" aria-label="Diagram: both bidders linked to the same phone number">
+        <line x1="70" y1="60" x2="210" y2="60" stroke="var(--review)" stroke-width="2" stroke-dasharray="5 5"><animate attributeName="stroke-dashoffset" from="20" to="0" dur="1s" repeatCount="indefinite"/></line>
+        <line x1="350" y1="60" x2="210" y2="60" stroke="var(--review)" stroke-width="2" stroke-dasharray="5 5"><animate attributeName="stroke-dashoffset" from="20" to="0" dur="1s" repeatCount="indefinite"/></line>
+        <circle cx="70" cy="60" r="30" fill="var(--panel-3)" stroke="var(--inlay-2)"/><text x="70" y="64" text-anchor="middle" fill="var(--text)" font-size="12" font-weight="600">Deccan</text>
+        <circle cx="350" cy="60" r="30" fill="var(--panel-3)" stroke="var(--inlay-2)"/><text x="350" y="64" text-anchor="middle" fill="var(--text)" font-size="12" font-weight="600">Brightway</text>
+        <rect x="150" y="44" width="120" height="32" rx="16" fill="#2A2618" stroke="var(--review)"/><text x="210" y="64" text-anchor="middle" fill="var(--review)" font-size="12" font-family="Geist Mono">+91 98490 55210</text>
+      </svg>
+    </div>
+    <div class="b w2 reveal">
+      <span class="chip fail"><i>✕</i>Validity</span>
+      <h4 style="margin-top:12px">Expires before the due date</h4>
+      <p>Deccan's ISO certificate is valid today, but lapses 50 days before bids close. Dates are checked against the due date, not today.</p>
+      <svg viewBox="0 0 300 70" style="width:100%;margin-top:18px"><line x1="10" y1="35" x2="290" y2="35" stroke="var(--inlay-2)" stroke-width="2"/><circle cx="60" cy="35" r="6" fill="var(--silver-2)"/><text x="60" y="62" text-anchor="middle" fill="var(--muted)" font-size="11">Today</text><circle cx="150" cy="35" r="7" fill="var(--fail)"/><text x="150" y="18" text-anchor="middle" fill="var(--fail)" font-size="11">ISO lapses 31-10</text><circle cx="250" cy="35" r="7" fill="var(--ai)"/><text x="250" y="62" text-anchor="middle" fill="var(--ai)" font-size="11">Bid due 20-12</text></svg>
+    </div>
+    <div class="b w2 reveal" data-d="1">
+      <span class="chip ai"><i>⌁</i>OCR</span>
+      <h4 style="margin-top:12px">Scans are first-class</h4>
+      <p>Sunrise sent its CA certificate as a crooked scan. OCR reads the three years of turnover and the UDIN, and averages them.</p>
+      <div style="display:flex;gap:6px;margin-top:16px;font:600 13px var(--mono)"><span class="chip ai">1.62</span><span class="chip ai">1.88</span><span class="chip ai">2.10</span><span class="chip pass">avg 1.87 cr</span></div>
+    </div>
+    <div class="b w2 reveal" data-d="2">
+      <span class="chip pass"><i>✓</i>Explainable</span>
+      <h4 style="margin-top:12px">Nothing without evidence</h4>
+      <p>Every result names the document, the page and the line. The officer can override any of them, with a reason that is logged.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ DESKS -->
+<section class="sect">
+  <div class="head reveal"><h2>Two desks. One set of rules.</h2><p>The tender inviting authority and the bidders work from the same rules, read from the same tender.</p></div>
+  <div class="desks">
+    <a class="desk officer reveal" href="/officer"><span class="eyebrow">For the evaluation committee</span><h3>Officer desk</h3>
+      <ul><li>Upload a tender; rules are read with clause and page</li><li>Ranked bids, compliance matrix and risk scores</li><li>Evidence highlighted on the real page</li><li>Collusion map, forensic findings, what-if thresholds</li><li>Evaluation report, letters, CSV, audit trail</li></ul>
+      <span class="btn primary">Open the officer desk</span></a>
+    <a class="desk reveal" data-d="1" href="/vendor"><span class="eyebrow">For contractors and MSEs</span><h3>Vendor desk</h3>
+      <ul><li>See what a tender asks for, in plain words</li><li>Upload documents or phone photos for a pre-check</li><li>Fix gaps before the due date, then submit</li><li>Check a GSTIN, PAN or Udyam number</li></ul>
+      <span class="btn ghost">Open the vendor desk</span></a>
+  </div>
+</section>
+</main>
+<footer class="foot"><div class="in">
+  <div><b>BidSure</b>AI-powered integrated bid compliance verification platform. Final-year project. The sample tender, companies and people are fictional.</div>
+  <div><b>Team</b>Shaik Fahad (3GN24CS131)<br>Shaik Adnan (3GN24CS130)<br>Shivsharan Reddy (3GN24CS138)</div>
+  <div><b>Department of Computer Science and Engineering</b>Guru Nanak Dev Engineering College, Bidar<br>Visvesvaraya Technological University</div>
+</div></footer>
+
+<script src="/static/vendor/gsap/gsap.min.js"></script>
+<script src="/static/vendor/gsap/ScrollTrigger.min.js"></script>
+<script src="/static/js/common.js"></script>
+<script src="/static/js/home.js"></script>
+</body>
+</html>

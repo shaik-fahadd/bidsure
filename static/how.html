@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How it works – BidSure document inspector</title>
+<meta name="theme-color" content="#0D1015">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/static/img/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+<main style="max-width:1320px;margin:0 auto;padding:110px 28px 60px">
+  <div class="topline"><div style="max-width:760px"><p class="eyebrow">Document inspector</p><h1 style="font-size:clamp(36px,5vw,68px)">Open the engine and watch one document go through it.</h1>
+    <p class="hint" style="font-size:16px;margin-top:14px">Pick a sample document or upload your own certificate. You will see every step, how long it took, what was read, where on the page it was found, and what was checked.</p></div></div>
+
+  <div class="panel" style="margin-bottom:16px"><div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center">
+    <div style="flex:1;min-width:280px"><b style="font-size:14px">Sample documents</b><div id="picks" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"></div></div>
+    <label class="drop" style="padding:16px 22px;min-width:260px" id="drop"><input type="file" class="sr" id="fin" accept=".pdf,.png,.jpg,.jpeg,.webp,.tif,.tiff"><b>Upload a document</b><br><span class="hint">PDF or photo · it is only used for this demo</span></label>
+  </div></div>
+
+  <div class="pipe" id="pipe">
+    <div class="pstep"><small>01</small><b>Fingerprint</b><span>SHA-256 of the file, to spot the same file in two bids</span></div>
+    <div class="pstep"><small>02</small><b>Read</b><span>PDF text layer, or OCR for scans and photos</span></div>
+    <div class="pstep"><small>03</small><b>Recognise</b><span>Which of 10 document types this is</span></div>
+    <div class="pstep"><small>04</small><b>Extract</b><span>Identity numbers, names, amounts, dates</span></div>
+    <div class="pstep"><small>05</small><b>Forensics</b><span>Fonts, editing tools, file history, scan quality</span></div>
+  </div>
+
+  <div class="work" id="out">
+    <div class="viewer" style="position:relative;top:0"><div class="vt"><b id="fname">Choose a document above</b><span class="sp"></span><label class="hint" style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="lines" checked> Show what was read</label></div>
+      <div class="paper" style="max-height:none"><div class="pg" id="page"><div class="empty" style="padding:160px 20px;color:#556">The page appears here</div></div></div></div>
+    <div style="display:grid;gap:16px;align-content:start" id="side"></div>
+  </div>
+
+  <section style="margin-top:70px">
+    <h2 style="font-size:clamp(30px,3.6vw,48px);font-stretch:86%;letter-spacing:-.035em;margin-bottom:10px">The whole system</h2>
+    <p class="hint" style="font-size:16px;max-width:52em">Everything runs on one FastAPI server with an SQLite database. No document leaves the server; OCR is done locally with Tesseract.</p>
+    <div class="panel" style="margin-top:20px;overflow-x:auto"><svg viewBox="0 0 1220 460" style="min-width:900px;width:100%" role="img" aria-label="Architecture: tender and bid documents flow through reading, recognition, extraction, validation and forensics into ranking and reports">
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#667284"/></marker></defs>
+      <g font-family="Geist, sans-serif" font-size="13" fill="#ECEFF3">
+        <g id="arch"></g>
+      </g></svg></div>
+  </section>
+</main>
+<script src="/static/js/common.js"></script>
+<script>
+nav("how");
+// ---- architecture diagram
+(() => {
+  const B = [[20, 60, "Tender PDF", "uploaded by the officer", 0], [20, 250, "Bid documents", "PDF, scans, phone photos", 0],
+    [230, 60, "Rule extractor", "clauses → thresholds", 1], [230, 250, "Reader", "pdfplumber · Tesseract OCR", 1],
+    [440, 250, "Recogniser", "10 document types", 1], [650, 250, "Field extractor", "IDs, names, money, dates", 1],
+    [440, 60, "Rules", "clause, page, quote, params", 2], [860, 150, "Rule checker", "thresholds · dates · IDs", 1],
+    [860, 330, "Forensics", "fonts · editors · history", 1], [650, 380, "Cross-bid", "shared phones, PANs, files", 1],
+    [1050, 150, "Ranking & risk", "explainable scores", 2], [1050, 290, "Officer & reports", "evidence, overrides, audit", 2]];
+  const E = [[0, 2], [2, 6], [1, 3], [3, 4], [4, 5], [6, 7], [5, 7], [5, 8], [5, 9], [9, 10], [7, 10], [8, 10], [10, 11]];
+  const w = 170, h = 64, c = ["#2A3340", "#1B3B37", "#3A3220"], s = ["#3A4555", "#38D3BD", "#F1B54D"];
+  const mid = (b, side) => side === "r" ? [b[0] + w, b[1] + h / 2] : side === "l" ? [b[0], b[1] + h / 2] : side === "b" ? [b[0] + w / 2, b[1] + h] : [b[0] + w / 2, b[1]];
+  let g = E.map(([a, b]) => { const A = B[a], Z = B[b]; let p, q;
+    if (Math.abs(A[0] - Z[0]) < 10) { p = mid(A, A[1] < Z[1] ? "b" : "t"); q = mid(Z, A[1] < Z[1] ? "t" : "b"); } else { p = mid(A, "r"); q = mid(Z, "l"); }
+    return `<path d="M${p[0]},${p[1]} C${(p[0] + q[0]) / 2},${p[1]} ${(p[0] + q[0]) / 2},${q[1]} ${q[0]},${q[1]}" fill="none" stroke="#667284" stroke-width="1.5" marker-end="url(#ar)"/>`; }).join("");
+  g += B.map(b => `<g><rect x="${b[0]}" y="${b[1]}" width="${w}" height="${h}" rx="12" fill="${c[b[4]]}" stroke="${s[b[4]]}"/><text x="${b[0] + 14}" y="${b[1] + 27}" font-weight="650" font-size="14">${b[2]}</text><text x="${b[0] + 14}" y="${b[1] + 47}" fill="#8E99A8" font-size="11.5">${b[3]}</text></g>`).join("");
+  $("#arch").innerHTML = g;
+})();
+
+// ---- sample picks
+(async () => {
+  const ts = await api("/api/tenders"); if (!ts.length) return;
+  const ev = await api(`/api/tenders/${ts[ts.length - 1].id}/evaluation`);
+  const want = [["Sunrise", "turnover", "Scanned CA certificate (OCR)"], ["Brightway", "gst", "Edited GST certificate"], ["Deccan", "iso", "Expired ISO certificate"], ["Sunrise", "udyam", "Udyam certificate"], ["Deccan", "emd", "Bank guarantee"], ["Brightway", "pan", "PAN card"]];
+  const picks = want.map(([n, t, l]) => { const b = ev.bids.find(x => x.name.startsWith(n)); const d = b && b.docs.find(x => x.doc_type === t); return d && { id: d.id, l }; }).filter(Boolean);
+  if (ev.tender.document) picks.push({ id: ev.tender.document.id, l: "The tender itself" });
+  $("#picks").innerHTML = picks.map(p => `<button class="btn xs ghost" data-id="${p.id}">${esc(p.l)}</button>`).join("");
+  $$("#picks button").forEach(b => b.onclick = () => { $$("#picks button").forEach(x => x.classList.toggle("on", x === b)); inspect(api(`/api/inspect/${b.dataset.id}`)); });
+  const q = new URLSearchParams(location.search).get("doc");
+  (q ? $(`#picks [data-id="${q}"]`) : null || $("#picks button:nth-child(2)"))?.click();
+})();
+const drop = $("#drop");
+["dragover", "dragenter"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, () => drop.classList.remove("over")));
+drop.addEventListener("drop", e => { e.preventDefault(); e.dataTransfer.files[0] && upload(e.dataTransfer.files[0]); });
+$("#fin").onchange = e => e.target.files[0] && upload(e.target.files[0]);
+function upload(f) { const fd = new FormData(); fd.append("file", f); inspect(api("/api/inspect", { method: "POST", body: fd })); }
+
+let D = null;
+async function inspect(p) {
+  const ps = $$(".pstep"); ps.forEach(x => x.classList.remove("on", "done"));
+  $("#side").innerHTML = `<div class="skel" style="height:180px"></div><div class="skel" style="height:240px"></div>`;
+  $("#page").innerHTML = `<div class="empty" style="padding:160px 20px;color:#556"><span class="spin"></span></div>`;
+  let d; try { d = await p; } catch (e) { toast(e.message, 5000); return; }
+  D = d; $("#fname").textContent = d.filename;
+  const map = [0, 1, 2, 3, 4];
+  for (let i = 0; i < ps.length; i++) {
+    const s = d.steps[map[i]]; ps[i].classList.add("on");
+    if (s) ps[i].querySelector("span").innerHTML = `<b class="mono" style="color:var(--ai);display:inline">${s.ms} ms</b> · ${esc(s.detail)}`;
+    if (i === 1) drawPage();
+    await sleep(380); ps[i].classList.remove("on"); ps[i].classList.add("done");
+  }
+  side();
+}
+function drawPage() {
+  const d = D, lines = d.layout[0] || [];
+  $("#page").innerHTML = `<img src="/api/documents/${d.id}/page/1.png" alt="Page 1 of ${esc(d.filename)}"><div class="scan"></div>
+    <div id="lns">${lines.map((l, k) => `<div class="box ln" style="${pos(l.bbox, .003)};opacity:0;transition:opacity .3s ${Math.min(k * .03, 1.2)}s" title="${esc(l.text)}${l.conf != null ? ` (OCR ${l.conf}%)` : ""}"></div>`).join("")}</div>
+    ${d.findings.filter(f => f.bbox && f.page === 1).map(f => `<div class="box fx" style="${pos(f.bbox, .006)}"></div>`).join("")}`;
+  requestAnimationFrame(() => setTimeout(() => $$("#lns .box").forEach(b => b.style.opacity = $("#lines").checked ? 1 : 0), 50));
+}
+$("#lines").onchange = () => $$("#lns .box").forEach(b => b.style.opacity = $("#lines").checked ? 1 : 0);
+function side() {
+  const d = D;
+  const sc = Object.entries(d.scores || {}).slice(0, 5);
+  const lab = { gst: "GST registration", pan: "PAN", udyam: "Udyam", turnover: "CA turnover", work: "Work order", iso: "ISO certificate", oem: "OEM authorisation", emd: "EMD / BG", blacklist: "Declaration", local: "Local content", tender: "Tender" };
+  const f = d.fields || {};
+  const FL = { gstins: "GSTIN", pans: "PAN", udyams: "Udyam", phones: "Phone", emails: "E-mail", name: "Name", state: "State", status: "Status", turnover: "Turnover", udin: "UDIN present", work_value: "Value of work", completed_on: "Completed on", valid_until: "Valid until", standard: "Standard", cert_no: "Certificate no.", amount: "Amount", kind: "Mode", ref: "Reference", enterprise_type: "Enterprise type", local_pct: "Local content %", mentions_tender: "Mentions tender", has_completion: "Completion certificate", work_name: "Work" };
+  const fv = (k, v) => Array.isArray(v) ? v.join(", ") : typeof v === "object" ? Object.entries(v).map(([a, b]) => `${a}: ${money(b)}`).join("<br>") : typeof v === "number" && v > 1000 ? money(v) : esc(v);
+  const rows = Object.entries(f).filter(([k, v]) => v !== null && v !== "" && v !== false && !(Array.isArray(v) && !v.length) && !(typeof v === "object" && !Array.isArray(v) && !Object.keys(v).length));
+  const ocr = (d.layout[0] || []).filter(l => l.conf != null).map(l => l.conf);
+  $("#side").innerHTML = `
+  <div class="panel reveal"><h3>Recognised as ${esc(d.label || "")}</h3><div class="scores">${sc.map(([k, v], i) => `<div class="row ${i ? "" : "top"}"><span>${esc(lab[k] || k)}</span><div class="bar"><i style="width:0" data-w="${v * 100}"></i></div><span class="mono hint">${Math.round(v * 100)}%</span></div>`).join("") || `<p class="hint">No document type matched.</p>`}</div>
+    <p class="hint" style="margin:8px 0 0">Score = weighted keyword evidence for each type, normalised. Read by ${d.method === "text" ? "the PDF text layer" : "OCR"}${ocr.length ? `, mean OCR confidence ${Math.round(ocr.reduce((a, b) => a + b, 0) / ocr.length)}%` : ""}.</p></div>
+  <div class="panel reveal" data-d="1"><h3>Fields extracted</h3><div class="kv">${rows.map(([k, v]) => `<span>${FL[k] || k}</span><b class="${/gstins|pans|udyams|phones/.test(k) ? "id" : ""}">${fv(k, v)}</b>`).join("") || "<span>None</span><b></b>"}</div></div>
+  ${d.ids.map(x => `<div class="panel reveal" data-d="2"><h3>${x.kind} check · <span class="id">${esc(x.value)}</span></h3>${chip(x.valid ? "pass" : "fail", x.valid ? "Valid" : x.problems.join("; "))}
+    ${x.explain ? `<p class="hint" style="margin:12px 0 4px">State <b class="id">${x.explain.parts.state}</b> (${esc(x.state || "?")}) · PAN <b class="id">${x.explain.parts.pan}</b> · entity ${x.explain.parts.entity} · Z · check <b class="id">${x.explain.parts.check}</b></p>
+      <div style="overflow-x:auto"><table class="cks"><tr><th>#</th>${x.explain.rows.map(r => `<td>${r.pos}</td>`).join("")}</tr><tr><th>char</th>${x.explain.rows.map(r => `<td style="color:var(--text)">${r.char}</td>`).join("")}</tr><tr><th>value</th>${x.explain.rows.map(r => `<td>${r.value}</td>`).join("")}</tr><tr><th>×</th>${x.explain.rows.map(r => `<td>${r.factor}</td>`).join("")}</tr><tr><th>q+r</th>${x.explain.rows.map(r => `<td style="color:var(--ai)">${r.sum}</td>`).join("")}</tr></table></div>
+      <p style="font-size:13.5px;margin:10px 0 0">Sum ${x.explain.total}; ${x.explain.total} mod 36 = ${x.explain.mod}; check = (36 − ${x.explain.mod}) mod 36 → <b class="id" style="color:var(--pass)">${x.explain.expected}</b>. The document says <b class="id" style="color:${x.explain.ok ? "var(--pass)" : "var(--fail)"}">${x.explain.given}</b>.</p>` : x.holder_type ? `<p class="hint" style="margin-top:10px">4th character means holder type: ${esc(x.holder_type)}</p>` : ""}</div>`).join("")}
+  <div class="panel reveal" data-d="3"><h3>Forensics</h3>${d.findings.map(x => `<div class="finding ${x.level === "alert" ? "" : x.level}"><div class="ic">!</div><div><b>${esc(x.title)}</b><p>${esc(x.detail)}</p></div></div>`).join("") || chip("pass", "Nothing unusual found")}
+    <div class="kv" style="margin-top:12px">${Object.entries(d.meta || {}).filter(([k]) => ["Producer", "Creator", "CreationDate", "ModDate", "Software"].includes(k)).map(([k, v]) => `<span>${k}</span><b class="mono" style="font-weight:400">${esc(v)}</b>`).join("")}<span>SHA-256</span><b class="mono" style="font-weight:400;word-break:break-all">${d.sha256}</b></div></div>`;
+  reveals();
+  setTimeout(() => $$(".scores i").forEach(i => i.style.width = i.dataset.w + "%"), 80);
+}
+</script>
+</body>
+</html>
