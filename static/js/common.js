@@ -78,7 +78,7 @@ function nav(active) {
     <a class="brand" href="/" aria-label="BidSure home">
       <svg width="30" height="30" viewBox="0 0 34 34" aria-hidden="true"><rect x="4" y="3" width="21" height="27" rx="3.5" fill="#D9DFE7"/><path d="M9 11h11M9 16h11M9 21h6" stroke="#0D1015" stroke-width="2" stroke-linecap="round"/><circle cx="24" cy="24" r="8" fill="#38D3BD" stroke="#0D1015" stroke-width="2.5"/><path d="m20.5 24 2.4 2.4 4.6-4.8" fill="none" stroke="#04211C" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <b>BidSure</b></a>
-    <div class="team"><b>Shaik Fahad · Shaik Adnan · Shivsharan Reddy</b><br>Computer Science & Engineering · Guru Nanak Dev Engineering College, Bidar</div>
+    <div class="team"><b>Team ClearBid: Shaik Fahad · Shaik Adnan · Shivsharan Reddy</b><br>Guide: Mr. Guruprasad · Computer Science & Engineering · Guru Nanak Dev Engineering College, Bidar</div>
     <nav class="links" aria-label="Main">
       <a href="/" class="${active === "home" ? "on" : ""}">Home</a>
       <a href="/how" class="${active === "how" ? "on" : ""}">How it works</a>
