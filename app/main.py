@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 STATIC = ROOT / "static"
 SAMPLES = ROOT / "samples"
 TEAM = {"college": "Guru Nanak Dev Engineering College, Bidar", "branch": "Computer Science and Engineering",
-        "members": [("Shaik Fahad", "3GN24CS131"), ("Shaik Adnan", "3GN24CS130"), ("Shivsharan Reddy", "3GN24CS138")]}
+        "members": [("Shaik Fahad", "3GN24CS131"), ("Shaik Adnan", "3GN24CS130"), ("Shivsharan Reddy", "3GN24CS138")], "guide": "Mr. Guruprasad", "team_name": "Team ClearBid"}
 MAX_BYTES = 12 * 1024 * 1024
 OK_EXT = (".pdf", ".png", ".jpg", ".jpeg", ".webp", ".tif", ".tiff")
 
